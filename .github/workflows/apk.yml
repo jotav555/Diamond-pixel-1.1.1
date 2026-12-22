@@ -1,0 +1,52 @@
+name: Gerar APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Criar projeto Android
+        run: |
+          mkdir www
+          cp index*.html www/index.html
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.diamondpixel.jogo",
+            "appName": "Diamond pixel 1.1.1",
+            "webDir": "www",
+            "android": { "adjustMarginsForEdgeToEdge": "auto" }
+          }
+          EOF
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.VIBRATE" />\n    <application#' $M
+          sed -i 's#<activity#<activity android:screenOrientation="portrait"#' $M
+          sed -i 's/versionName "[^"]*"/versionName "1.1.1"/' android/app/build.gradle
+
+      - name: Compilar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../DiamondPixel.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiamondPixel-APK
+          path: DiamondPixel.apk

@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir www
           cp index*.html www/index.html
+          cp "$(ls *.png | head -n 1)" capa.png
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           cat > capacitor.config.json << 'EOF'
@@ -34,6 +35,12 @@ jobs:
           }
           EOF
           npx cap add android
+          npm install @capacitor/assets@3
+          mkdir assets
+          convert capa.png -crop 400x400+340+458 +repage -filter point -resize 1024x1024 assets/icon-only.png
+          cp assets/icon-only.png assets/icon-foreground.png
+          convert -size 1024x1024 xc:'#160c24' assets/icon-background.png
+          npx capacitor-assets generate --android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.VIBRATE" />\n    <application#' $M
           sed -i 's#<activity#<activity android:screenOrientation="portrait"#' $M
